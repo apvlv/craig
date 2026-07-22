@@ -30,12 +30,14 @@ services:
       - PATREON_CLIENT_ID=${PATREON_CLIENT_ID:-unused}
       - PATREON_CLIENT_SECRET=${PATREON_CLIENT_SECRET:-unused}
       - PATREON_WEBHOOK_SECRET=${PATREON_WEBHOOK_SECRET:-unused}
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
-      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
-      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
-      - DROPBOX_CLIENT_ID=${DROPBOX_CLIENT_ID:-}
-      - DROPBOX_CLIENT_SECRET=${DROPBOX_CLIENT_SECRET:-}
+      # Must stay non-empty: utils/config.ts throws on a falsy value, and an
+      # empty string is falsy. Leave as "unused" to disable cloud-drive upload.
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-unused}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-unused}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-unused}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-unused}
+      - DROPBOX_CLIENT_ID=${DROPBOX_CLIENT_ID:-unused}
+      - DROPBOX_CLIENT_SECRET=${DROPBOX_CLIENT_SECRET:-unused}
 
       # --- Infrastructure ---
       - DATABASE_URL=postgresql://${POSTGRESQL_USER:-craig}:${POSTGRESQL_PASSWORD:?}@db:5432/${DATABASE_NAME:-craig}?schema=public

@@ -32,8 +32,18 @@ COPY . .
 ENV DATABASE_URL="postgresql://craig:craig@db:5432/craig?schema=public"
 
 RUN yarn install --frozen-lockfile \
- && yarn prisma:generate \
- && yarn run build
+ && yarn prisma:generate
+
+# apps/dashboard/utils/config.ts throws on these at import time, and `next build`
+# imports it. It reads process.env dynamically, so nothing is inlined into the
+# bundle -- the real values are picked up at runtime. Passed per-RUN rather than
+# via ENV so no placeholder lingers in the image environment.
+RUN CLIENT_ID=build CLIENT_SECRET=build \
+    PATREON_CLIENT_ID=build PATREON_CLIENT_SECRET=build PATREON_WEBHOOK_SECRET=build \
+    GOOGLE_CLIENT_ID=build GOOGLE_CLIENT_SECRET=build \
+    MICROSOFT_CLIENT_ID=build MICROSOFT_CLIENT_SECRET=build \
+    DROPBOX_CLIENT_ID=build DROPBOX_CLIENT_SECRET=build \
+    yarn run build
 
 RUN mkdir -p rec \
  && ./scripts/buildCook.sh \

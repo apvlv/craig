@@ -5,10 +5,6 @@ services:
       dockerfile: docker/Dockerfile
     restart: unless-stopped
     environment:
-      # Coolify assigns the dashboard and download-api domains via these.
-      - SERVICE_FQDN_CRAIG_3000
-      - SERVICE_FQDN_CRAIGDL_5029
-
       # --- Discord (required) ---
       - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:?}
       - DISCORD_APP_ID=${DISCORD_APP_ID:?}
@@ -17,8 +13,11 @@ services:
       - DEVELOPMENT_GUILD_ID=${DEVELOPMENT_GUILD_ID:-}
 
       # --- Public URLs ---
-      - APP_URI=${APP_URI:-$SERVICE_FQDN_CRAIG}
-      - API_HOMEPAGE=${API_HOMEPAGE:-$SERVICE_FQDN_CRAIGDL}
+      # Set these explicitly. Coolify routes compose services via the per-service
+      # Domains field, not via SERVICE_FQDN_* magic vars (those are for Coolify
+      # "Services"), so nothing populates these automatically.
+      - APP_URI=${APP_URI:?}
+      - API_HOMEPAGE=${API_HOMEPAGE:?}
       - API_HOST=0.0.0.0
       - API_PORT=5029
       # Fastify sits behind the Coolify Traefik proxy.

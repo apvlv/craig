@@ -33,10 +33,18 @@ This directory replaces that path. Nothing upstream is modified — the original
 
 1. **New Resource → Docker Compose**, pointed at this repo, branch `coolify`.
 2. Set **Docker Compose Location** to `/docker-compose.coolify.yml`.
-3. Set the two domains Coolify offers:
-   - `SERVICE_FQDN_CRAIG_3000` → the dashboard, e.g. `https://craig.example.com`
-   - `SERVICE_FQDN_CRAIGDL_5029` → download links, e.g. `https://craig-dl.example.com`
-4. Fill in the required environment variables (below).
+3. On the **craig** service, set the **Domains** field to both hosts, each with
+   its container port suffixed — one comma-separated string:
+   ```
+   https://craig.example.com:3000,https://craig-dl.example.com:5029
+   ```
+   Port `3000` is the dashboard, `5029` the download API. Without the `:port`
+   suffix Traefik picks the wrong backend. (`SERVICE_FQDN_*` env vars do **not**
+   work here — that mechanism applies to Coolify "Services", not to Docker
+   Compose applications.)
+4. Fill in the required environment variables (below), including `APP_URI` and
+   `API_HOMEPAGE` — these are what Craig puts in user-facing download links, and
+   nothing sets them automatically.
 5. Deploy. The first build is slow (~10-20 min: apt, `yarn install`, `next build`,
    compiling `cook`). Later deploys reuse layers.
 
@@ -50,6 +58,8 @@ This directory replaces that path. Nothing upstream is modified — the original
 | `CLIENT_SECRET` | Discord app → OAuth2 → Client Secret |
 | `JWT_SECRET` | Any long random string — dashboard session signing |
 | `POSTGRESQL_PASSWORD` | Any long random string |
+| `APP_URI` | Dashboard URL, e.g. `https://craig.example.com` |
+| `API_HOMEPAGE` | Download URL, e.g. `https://craig-dl.example.com` |
 
 Everything else has a default. Useful optional ones: `SHARD_COUNT` (default 1),
 `DOWNLOAD_INSTANCES` (default 2 — upstream's 8 is sized for craig.chat),

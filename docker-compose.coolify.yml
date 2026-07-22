@@ -1,0 +1,93 @@
+services:
+  craig:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Coolify assigns the dashboard and download-api domains via these.
+      - SERVICE_FQDN_CRAIG_3000
+      - SERVICE_FQDN_CRAIGDL_5029
+
+      # --- Discord (required) ---
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:?}
+      - DISCORD_APP_ID=${DISCORD_APP_ID:?}
+      - CLIENT_ID=${CLIENT_ID:?}
+      - CLIENT_SECRET=${CLIENT_SECRET:?}
+      - DEVELOPMENT_GUILD_ID=${DEVELOPMENT_GUILD_ID:-}
+
+      # --- Public URLs ---
+      - APP_URI=${APP_URI:-$SERVICE_FQDN_CRAIG}
+      - API_HOMEPAGE=${API_HOMEPAGE:-$SERVICE_FQDN_CRAIGDL}
+      - API_HOST=0.0.0.0
+      - API_PORT=5029
+      # Fastify sits behind the Coolify Traefik proxy.
+      - TRUST_PROXY=${TRUST_PROXY:-true}
+      - ENNUIZEL_BASE=${ENNUIZEL_BASE:-https://ez.craig.horse/}
+
+      # --- Dashboard ---
+      - JWT_SECRET=${JWT_SECRET:?}
+      - PATREON_CLIENT_ID=${PATREON_CLIENT_ID:-unused}
+      - PATREON_CLIENT_SECRET=${PATREON_CLIENT_SECRET:-unused}
+      - PATREON_WEBHOOK_SECRET=${PATREON_WEBHOOK_SECRET:-unused}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - DROPBOX_CLIENT_ID=${DROPBOX_CLIENT_ID:-}
+      - DROPBOX_CLIENT_SECRET=${DROPBOX_CLIENT_SECRET:-}
+
+      # --- Infrastructure ---
+      - DATABASE_URL=postgresql://${POSTGRESQL_USER:-craig}:${POSTGRESQL_PASSWORD:?}@db:5432/${DATABASE_NAME:-craig}?schema=public
+      - POSTGRESQL_USER=${POSTGRESQL_USER:-craig}
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+
+      # --- Tuning ---
+      - NODE_ENV=production
+      - SHARD_COUNT=${SHARD_COUNT:-1}
+      - DOWNLOAD_INSTANCES=${DOWNLOAD_INSTANCES:-2}
+      - SERVER_NAME=${SERVER_NAME:-coolify}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TZ=${TZ:-Etc/UTC}
+    volumes:
+      - craig_rec:/app/rec
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRESQL_USER:-craig}
+      - POSTGRES_PASSWORD=${POSTGRESQL_PASSWORD:?}
+      - POSTGRES_DB=${DATABASE_NAME:-craig}
+    volumes:
+      - craig_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRESQL_USER:-craig}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1
+    volumes:
+      - craig_redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  craig_db:
+  craig_redis:
+  craig_rec:

@@ -18,7 +18,8 @@ RUN apt-get update && apt-get -y upgrade && apt-get install -y \
     && apt-get -y autoremove && rm -rf /var/lib/apt/lists/*
 
 ARG NODE_VERSION=18.18.2
-RUN wget -qO /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+RUN wget --tries=5 --retry-connrefused --timeout=30 \
+      -O /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
  && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
  && rm /tmp/node.tar.xz \
  && npm install -g yarn pm2
